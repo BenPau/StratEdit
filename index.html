@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0F6E56">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sondage SSP">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Coupe Sondage SSP</title>
+<style>
+:root {
+  --green:       #1D9E75;
+  --green-dark:  #0F6E56;
+  --green-light: #E1F5EE;
+  --bg:          #F5F5F3;
+  --surface:     #FFFFFF;
+  --border:      rgba(0,0,0,0.10);
+  --border-mid:  rgba(0,0,0,0.18);
+  --text:        #1A1A18;
+  --text-2:      #5A5A56;
+  --text-3:      #9A9A94;
+  --danger:      #C0392B;
+  --danger-bg:   #FDECEB;
+  --radius:      10px;
+  --radius-sm:   6px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg:        #111110;
+    --surface:   #1E1E1C;
+    --border:    rgba(255,255,255,0.10);
+    --border-mid:rgba(255,255,255,0.18);
+    --text:      #F0F0EC;
+    --text-2:    #ABABА5;
+    --text-3:    #6A6A64;
+    --green-light:#0C3328;
+    --danger-bg: #3A1410;
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;color:var(--text)}
+
+/* ── App shell ── */
+#app{display:flex;flex-direction:column;height:100%;max-width:480px;margin:0 auto}
+#topbar{background:var(--green-dark);color:#fff;padding:env(safe-area-inset-top,0) 16px 0;flex-shrink:0}
+#topbar-inner{display:flex;align-items:center;justify-content:space-between;height:52px}
+#topbar h1{font-size:17px;font-weight:600;letter-spacing:.01em}
+.topbar-actions{display:flex;gap:8px;align-items:center}
+#scroll-area{flex:1;overflow-y:auto;padding:12px 12px calc(80px + env(safe-area-inset-bottom,0));-webkit-overflow-scrolling:touch}
+
+/* ── Bottom FAB ── */
+#fab{position:fixed;bottom:env(safe-area-inset-bottom,0);left:50%;transform:translateX(-50%);width:100%;max-width:480px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0));background:var(--bg);border-top:0.5px solid var(--border);display:flex;gap:10px;z-index:50}
+.btn-primary{flex:1;padding:13px;background:var(--green);color:#fff;border:none;border-radius:var(--radius);font-size:15px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px}
+.btn-primary:active{background:var(--green-dark)}
+.btn-outline{padding:13px 18px;background:var(--surface);border:0.5px solid var(--border-mid);color:var(--text-2);border-radius:var(--radius);font-size:15px;cursor:pointer;display:flex;align-items:center;gap:6px}
+.btn-outline:active{background:var(--bg)}
+
+/* ── Sondage selector bar ── */
+#sond-bar{display:flex;align-items:center;gap:8px;margin-bottom:12px;background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:8px 10px}
+#sond-bar label{font-size:12px;color:var(--text-3);white-space:nowrap;font-weight:500}
+#sel-sondage{flex:1;background:transparent;border:none;font-size:15px;color:var(--text);padding:0;min-width:0}
+#sel-sondage:focus{outline:none}
+.btn-new{padding:6px 12px;background:var(--green-light);color:var(--green-dark);border:none;border-radius:var(--radius-sm);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn-new:active{opacity:.8}
+
+/* ── Cards / sections ── */
+.card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);margin-bottom:10px;overflow:hidden}
+.card-header{padding:11px 14px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;gap:8px}
+.card-header-left{display:flex;align-items:center;gap:8px}
+.card-header h2{font-size:14px;font-weight:600;color:var(--text)}
+.card-header .ico{font-size:18px;color:var(--green)}
+.chevron{font-size:13px;color:var(--text-3);transition:transform .2s;flex-shrink:0}
+.card-header.open .chevron{transform:rotate(180deg)}
+.card-body{padding:14px;border-top:0.5px solid var(--border)}
+
+/* ── Form elements ── */
+.field{margin-bottom:12px}
+.field:last-child{margin-bottom:0}
+.field label, .field-label{display:block;font-size:12px;font-weight:500;color:var(--text-2);margin-bottom:5px}
+input[type=text],input[type=number],input[type=time],select,textarea{
+  width:100%;padding:9px 11px;border:0.5px solid var(--border-mid);border-radius:var(--radius-sm);
+  font-size:15px;background:var(--surface);color:var(--text);
+  -webkit-appearance:none;appearance:none}
+input[type=text]:focus,input[type=number]:focus,input[type=time]:focus,select:focus,textarea:focus{
+  outline:none;border-color:var(--green)}
+textarea{min-height:60px;resize:vertical;line-height:1.5}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+
+/* ── Slider + num ── */
+.slider-wrap{display:flex;align-items:center;gap:8px;margin-top:3px}
+.slider-wrap input[type=range]{flex:1;min-width:0;accent-color:var(--green);height:4px}
+input[type=range]{cursor:pointer}
+.slider-num{width:62px;flex-shrink:0;text-align:center;padding:7px 6px;font-size:14px;font-variant-numeric:tabular-nums}
+
+/* ── Famille tags ── */
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.tag{padding:5px 11px;border-radius:20px;font-size:12px;font-weight:500;border:0.5px solid var(--border-mid);cursor:pointer;background:var(--surface);color:var(--text-2);user-select:none}
+.tag.on{background:var(--green-light);border-color:var(--green);color:var(--green-dark)}
+
+/* ── GPS button ── */
+.btn-gps{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:9px;border:0.5px dashed var(--border-mid);border-radius:var(--radius-sm);background:transparent;cursor:pointer;font-size:13px;color:var(--text-2)}
+.btn-gps:active{background:var(--bg)}
+
+/* ── Litho cards ── */
+.litho-wrap{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius);margin-bottom:8px;overflow:hidden}
+.litho-head{padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.litho-title{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:600}
+.color-dot{width:13px;height:13px;border-radius:50%;border:0.5px solid var(--border-mid);flex-shrink:0}
+.litho-subtitle{font-size:12px;font-weight:400;color:var(--text-2)}
+.btn-del{width:30px;height:30px;border:0.5px solid var(--border-mid);border-radius:50%;background:var(--surface);cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--danger);font-size:16px;flex-shrink:0}
+.btn-del:active{background:var(--danger-bg)}
+.litho-body{padding:0 12px 12px;border-top:0.5px solid var(--border)}
+.divider{height:0.5px;background:var(--border);margin:12px 0}
+
+/* ── Echantillon ── */
+.ech-wrap{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius-sm);margin-bottom:8px;padding:11px}
+.ech-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.ech-label{font-size:12px;font-weight:600;color:var(--text-2);display:flex;align-items:center;gap:5px}
+.btn-del-sm{width:26px;height:26px;border:0.5px solid var(--border-mid);border-radius:50%;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--danger);font-size:14px}
+.btn-del-sm:active{background:var(--danger-bg)}
+.btn-add{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:9px;border:0.5px dashed var(--border-mid);border-radius:var(--radius-sm);background:transparent;cursor:pointer;font-size:13px;color:var(--text-2);margin-top:8px}
+.btn-add:active{background:var(--bg)}
+.btn-add-litho{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:11px;border:0.5px dashed var(--green);border-radius:var(--radius);background:transparent;cursor:pointer;font-size:14px;font-weight:500;color:var(--green);margin-top:4px}
+.btn-add-litho:active{background:var(--green-light)}
+
+/* ── Toast ── */
+#toast{position:fixed;top:calc(env(safe-area-inset-top,0) + 60px);left:50%;transform:translateX(-50%);background:var(--green-dark);color:#fff;padding:10px 20px;border-radius:20px;font-size:14px;font-weight:500;opacity:0;transition:opacity .25s;pointer-events:none;z-index:200;white-space:nowrap}
+#toast.show{opacity:1}
+
+/* ── Offline banner ── */
+#offline{display:none;background:#C0392B;color:#fff;text-align:center;font-size:13px;padding:6px;position:fixed;top:calc(env(safe-area-inset-top,0) + 52px);width:100%;max-width:480px;z-index:100}
+#offline.show{display:block}
+
+/* ── Icons (inline SVG via data-uri) ── */
+.ico-svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Top bar -->
+  <div id="topbar">
+    <div id="topbar-inner">
+      <h1>⛏ Coupe Sondage SSP</h1>
+      <div class="topbar-actions">
+        <span id="sync-status" style="font-size:12px;opacity:.8"></span>
+      </div>
+    </div>
+  </div>
+
+  <div id="offline">📶 Mode hors ligne — données sauvegardées localement</div>
+
+  <div id="scroll-area">
+
+    <!-- Sondage selector -->
+    <div id="sond-bar">
+      <label>Sondage :</label>
+      <select id="sel-sondage" onchange="loadSondage(this.value)"></select>
+      <button class="btn-new" onclick="newSondage()">+ Nouveau</button>
+    </div>
+
+    <!-- Infos générales -->
+    <div class="card">
+      <div class="card-header open" onclick="toggleCard(this)">
+        <div class="card-header-left">
+          <svg class="ico-svg ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <h2>Informations générales</h2>
+        </div>
+        <span class="chevron">▾</span>
+      </div>
+      <div class="card-body">
+        <div class="row2">
+          <div class="field"><label>Nom du sondage</label><input type="text" id="nom" value="S1" placeholder="Ex : S1"></div>
+          <div class="field"><label>Heure</label><input type="time" id="heure"></div>
+        </div>
+        <div class="field"><label>Méthode de forage</label>
+          <select id="methode">
+            <option>----</option><option>Géoprobe</option><option>Tarière mécanique</option>
+            <option>Carottier portatif</option><option>Carottier battu</option>
+            <option>Tarière manuelle</option><option>Pelle &lt;5t</option><option>Pelle &gt;5t</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Profondeur du forage (m)</label>
+          <div style="margin-top:4px">
+            <div class="field-label" style="font-size:11px;margin-bottom:2px">De</div>
+            <div class="slider-wrap">
+              <input type="range" min="0" max="25" step="0.1" value="0" id="prof-min" oninput="syncSl('prof-min','prof-min-n')">
+              <input type="number" class="slider-num" min="0" max="25" step="0.1" value="0" id="prof-min-n" oninput="syncNm('prof-min-n','prof-min')">
+            </div>
+            <div class="field-label" style="font-size:11px;margin:6px 0 2px">À</div>
+            <div class="slider-wrap">
+              <input type="range" min="0" max="25" step="0.1" value="6" id="prof-max" oninput="syncSl('prof-max','prof-max-n')">
+              <input type="number" class="slider-num" min="0" max="25" step="0.1" value="6" id="prof-max-n" oninput="syncNm('prof-max-n','prof-max')">
+            </div>
+          </div>
+        </div>
+        <div class="field"><label>Famille de contaminants</label>
+          <div class="tags">
+            <span class="tag" onclick="toggleTag(this)">COHV</span>
+            <span class="tag" onclick="toggleTag(this)">HCT</span>
+            <span class="tag" onclick="toggleTag(this)">16HAP</span>
+            <span class="tag" onclick="toggleTag(this)">ETM</span>
+            <span class="tag" onclick="toggleTag(this)">CAV</span>
+            <span class="tag" onclick="toggleTag(this)">7PCB</span>
+            <span class="tag" onclick="toggleTag(this)">PCDD/F</span>
+            <span class="tag" onclick="toggleTag(this)">Pesticides</span>
+          </div>
+        </div>
+        <div class="row3">
+          <div class="field"><label>Latitude (DD)</label><input type="number" id="lat" placeholder="48.8566" step="0.000001"></div>
+          <div class="field"><label>Longitude (DD)</label><input type="number" id="lon" placeholder="2.3522" step="0.000001"></div>
+          <div class="field"><label>Altitude (m)</label><input type="number" id="alt" placeholder="0"></div>
+        </div>
+        <button class="btn-gps" onclick="getGPS()">
+          <svg class="ico-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="9" stroke-dasharray="4 2"/></svg>
+          Géolocaliser
+        </button>
+      </div>
+    </div>
+
+    <!-- Lithologies -->
+    <div class="card">
+      <div class="card-header open" onclick="toggleCard(this)">
+        <div class="card-header-left">
+          <svg class="ico-svg ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="5" rx="1"/><rect x="3" y="10" width="18" height="5" rx="1"/><rect x="3" y="17" width="18" height="4" rx="1"/></svg>
+          <h2>Lithologies</h2>
+        </div>
+        <span class="chevron">▾</span>
+      </div>
+      <div class="card-body">
+        <div id="litho-container"></div>
+        <button class="btn-add-litho" onclick="addLitho()">
+          <svg class="ico-svg" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Ajouter une lithologie
+        </button>
+      </div>
+    </div>
+
+    <!-- Commentaire général -->
+    <div class="card">
+      <div class="card-header open" onclick="toggleCard(this)">
+        <div class="card-header-left">
+          <svg class="ico-svg ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="12" y2="17"/></svg>
+          <h2>Commentaire général</h2>
+        </div>
+        <span class="chevron">▾</span>
+      </div>
+      <div class="card-body">
+        <textarea id="commentaire" placeholder="Observations générales sur le sondage..."></textarea>
+      </div>
+    </div>
+
+  </div><!-- /scroll-area -->
+
+  <!-- FAB -->
+  <div id="fab">
+    <button class="btn-outline" onclick="exportCSV()">
+      <svg class="ico-svg" style="width:16px;height:16px" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      CSV
+    </button>
+    <button class="btn-primary" onclick="saveSondage()">
+      <svg class="ico-svg" style="width:16px;height:16px;stroke:#fff" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17,21 17,13 7,13 7,21"/><polyline points="7,3 7,8 15,8"/></svg>
+      Enregistrer
+    </button>
+  </div>
+
+</div><!-- /app -->
+<div id="toast"></div>
+
+<script>
+// ── Listes ──
+const LITHO_LIST=["","Cailloutis","Dalle béton","Enrobé","Pavés","Remblais","Sol naturel","Terre végétale"];
+const TEXTURE_LIST=["","argileux","argilo-calcaire","argilo-graveleux","argilo-limoneux","argilo-marneux","argilo-sableuse","calcaire","calcaro-argileux","calcaro-sableux","calcaire argilo-sableux","granit altéré","graveleux / caillouteux","marneux","marno-sableuse","sables","sables de beauchamp","sablo-argileux","sablo-calcaire","sableux graveleux","sableux caillouteux","sablo-limoneux","sablo-marneux","sablon","schiste","schistes altérés","limoneux","limono-sableux","limono-graveleux","limono-argileux","limono-argileux-sableux"];
+const COULEUR_LIST=["","beige","beige gris","blanchâtre","bleuâtre","bleuté","brun","crème","gris","gris bleu","gris clair","gris foncé","gris vert","grisâtre","jaunâtre","jaune","marron","marron clair","marron foncé","noir","ocre","ocre foncé","ocre pâle","orange","rouge","rouge foncé","verdâtre","vert","vert clair","vert foncé"];
+const COULEUR_HEX={"":"transparent","beige":"#EDF5B5","beige gris":"#D8DCBD","blanchâtre":"#EEF4EE","bleuâtre":"#C7DEE4","bleuté":"#9ECDD9","brun":"#6B3A2A","crème":"#FCCC5A","gris":"#5D5C57","gris bleu":"#5A6382","gris clair":"#ADADAD","gris foncé":"#444039","gris vert":"#ADC8A7","grisâtre":"#E0E8D1","jaunâtre":"#F4F597","jaune":"#ECED4B","marron":"#9F7738","marron clair":"#DEA140","marron foncé":"#694E24","noir":"#2F2B24","ocre":"#BF7236","ocre foncé":"#A15A23","ocre pâle":"#DB7B4C","orange":"#E85D19","rouge":"#EC4B24","rouge foncé":"#B63119","verdâtre":"#ADF2B6","vert":"#3D9634","vert clair":"#7DC076","vert foncé":"#1F501A"};
+const ORGANO_LIST=["","Aucun","Aspect gras","Aspect huileux","Débris de démolition","Débris de démolition éparses","Mâchefer","Mâchefer épars","Noirâtre","Odeur d'hydrocarbure","Odeur de solvants","Odeur de PCB","Phase pure","Autre"];
+const COND_LIST=["----","Flacon en verre","Seau","EnCore","Non Prélevé","Sous gaine","MACAOH"];
+
+// ── État ──
+let lithos=[], lithoCount=0;
+let sondagesList=[];
+
+// ── Utils ──
+function opt(arr,val){return arr.map(o=>`<option${o===val?' selected':''}>${o.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</option>`).join('')}
+function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+function syncSl(sid,nid){
+  const v=parseFloat(document.getElementById(sid).value);
+  document.getElementById(nid).value=v.toFixed(2);
+}
+function syncNm(nid,sid){
+  let v=parseFloat(document.getElementById(nid).value);
+  const sl=document.getElementById(sid);
+  if(isNaN(v))return;
+  v=Math.min(Math.max(v,+sl.min),+sl.max);
+  sl.value=v;
+  document.getElementById(nid).value=v;
+}
+function syncSlL(id){
+  const v=parseFloat(document.getElementById('pb-sl-'+id).value);
+  document.getElementById('pb-n-'+id).value=v.toFixed(2);
+  setLF(id,'profBase',v);
+}
+function syncNmL(id){
+  let v=parseFloat(document.getElementById('pb-n-'+id).value);
+  const sl=document.getElementById('pb-sl-'+id);
+  if(isNaN(v))return;
+  v=Math.min(Math.max(v,0),25);
+  sl.value=v;document.getElementById('pb-n-'+id).value=v;
+  setLF(id,'profBase',v);
+}
+function syncSlE(pfx,lid,eid){
+  const v=parseFloat(document.getElementById(`${pfx}-sl-${lid}-${eid}`).value);
+  document.getElementById(`${pfx}-n-${lid}-${eid}`).value=v.toFixed(1);
+  setEF(lid,eid,pfx==='sup'?'sup':'inf',v);
+}
+function syncNmE(pfx,lid,eid){
+  let v=parseFloat(document.getElementById(`${pfx}-n-${lid}-${eid}`).value);
+  const sl=document.getElementById(`${pfx}-sl-${lid}-${eid}`);
+  if(isNaN(v))return;
+  v=Math.min(Math.max(v,0),25);
+  sl.value=v;document.getElementById(`${pfx}-n-${lid}-${eid}`).value=v;
+  setEF(lid,eid,pfx==='sup'?'sup':'inf',v);
+}
+
+function setLF(id,f,v){const l=lithos.find(x=>x.id===id);if(l)l[f]=v;}
+function setEF(lid,eid,f,v){const l=lithos.find(x=>x.id===lid);if(!l)return;const e=l.echs.find(x=>x.id===eid);if(e)e[f]=v;}
+
+// ── Rendu lithologie ──
+function renderLitho(l){
+  const isPave=["Pavés","Dalle béton","Enrobé"].includes(l.litho);
+  const dot=l.couleur?`<span class="color-dot" style="background:${COULEUR_HEX[l.couleur]||'transparent'}"></span>`:'';
+  return `<div class="litho-wrap" id="lw-${l.id}">
+  <div class="litho-head">
+    <span class="litho-title">${dot}Litho ${l.num} <span class="litho-subtitle">${esc(l.litho)||'non définie'}</span></span>
+    <button class="btn-del" onclick="removeLitho(${l.id})" aria-label="Supprimer">✕</button>
+  </div>
+  <div class="litho-body">
+    <div class="field" style="margin-top:10px">
+      <label>Profondeur base (m)</label>
+      <div class="slider-wrap">
+        <input type="range" min="0" max="25" step="0.05" value="${l.profBase}" id="pb-sl-${l.id}" oninput="syncSlL(${l.id})">
+        <input type="number" class="slider-num" min="0" max="25" step="0.05" value="${l.profBase}" id="pb-n-${l.id}" oninput="syncNmL(${l.id})">
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Lithologie</label>
+        <select onchange="onLithoType(${l.id},this.value)">${opt(LITHO_LIST,l.litho)}</select>
+      </div>
+      ${!isPave?`<div class="field"><label>Texture</label>
+        <select onchange="setLF(${l.id},'texture',this.value)">${opt(TEXTURE_LIST,l.texture)}</select>
+      </div>`:'<div></div>'}
+    </div>
+    ${!isPave?`<div class="field"><label>Couleur</label>
+      <select onchange="onCouleur(${l.id},this.value)">${opt(COULEUR_LIST,l.couleur)}</select>
+    </div>`:''}
+    <div class="field"><label>Commentaire lithologie</label>
+      <textarea placeholder="Observations sur cette couche..." oninput="setLF(${l.id},'commentaire',this.value)">${esc(l.commentaire)}</textarea>
+    </div>
+    <div class="divider"></div>
+    <div id="echs-${l.id}"></div>
+    <button class="btn-add" onclick="addEch(${l.id})">
+      <svg class="ico-svg" style="width:14px;height:14px" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Ajouter un échantillon
+    </button>
+  </div>
+</div>`;
+}
+
+function renderEch(e,lid){
+  return `<div class="ech-wrap" id="ew-${lid}-${e.id}">
+  <div class="ech-head">
+    <span class="ech-label">🧪 Échantillon ${e.num}</span>
+    <button class="btn-del-sm" onclick="removeEch(${lid},${e.id})" aria-label="Supprimer">✕</button>
+  </div>
+  <div class="field">
+    <label>Profondeur sup. (m)</label>
+    <div class="slider-wrap">
+      <input type="range" min="0" max="25" step="0.1" value="${e.sup||0}" id="sup-sl-${lid}-${e.id}" oninput="syncSlE('sup',${lid},${e.id})">
+      <input type="number" class="slider-num" min="0" max="25" step="0.1" value="${e.sup||0}" id="sup-n-${lid}-${e.id}" oninput="syncNmE('sup',${lid},${e.id})">
+    </div>
+  </div>
+  <div class="field">
+    <label>Profondeur inf. (m)</label>
+    <div class="slider-wrap">
+      <input type="range" min="0" max="25" step="0.1" value="${e.inf||0}" id="inf-sl-${lid}-${e.id}" oninput="syncSlE('inf',${lid},${e.id})">
+      <input type="number" class="slider-num" min="0" max="25" step="0.1" value="${e.inf||0}" id="inf-n-${lid}-${e.id}" oninput="syncNmE('inf',${lid},${e.id})">
+    </div>
+  </div>
+  <div class="row2">
+    <div class="field"><label>Conditionnement</label>
+      <select onchange="setEF(${lid},${e.id},'cond',this.value)">${opt(COND_LIST,e.cond)}</select>
+    </div>
+    <div class="field"><label>Indice organoleptique</label>
+      <select onchange="setEF(${lid},${e.id},'organo',this.value)">${opt(ORGANO_LIST,e.organo)}</select>
+    </div>
+  </div>
+  <div class="field"><label>Mesure terrain</label>
+    <div style="display:flex;gap:6px">
+      <input type="text" placeholder="valeur" value="${esc(e.mesure)}" oninput="setEF(${lid},${e.id},'mesure',this.value)" style="flex:1">
+      <select style="width:72px" onchange="setEF(${lid},${e.id},'unit',this.value)">
+        <option${e.unit==='ppm'?' selected':''}>ppm</option>
+        <option${e.unit==='ppb'?' selected':''}>ppb</option>
+      </select>
+    </div>
+  </div>
+  <div class="field" style="margin:0"><label>Code barre</label>
+    <input type="text" placeholder="Scan code barre" value="${esc(e.codebar)}" oninput="setEF(${lid},${e.id},'codebar',this.value)">
+  </div>
+</div>`;
+}
+
+function renderAllLithos(){
+  const c=document.getElementById('litho-container');
+  c.innerHTML='';
+  if(!lithos.length){c.innerHTML='<p style="font-size:13px;color:var(--text-3);text-align:center;padding:4px 0 10px">Aucune lithologie.</p>';}
+  lithos.forEach(l=>{c.insertAdjacentHTML('beforeend',renderLitho(l));refreshEchs(l.id);});
+}
+
+function refreshEchs(lid){
+  const l=lithos.find(x=>x.id===lid);if(!l)return;
+  const c=document.getElementById('echs-'+lid);if(!c)return;
+  c.innerHTML='';
+  l.echs.forEach(e=>c.insertAdjacentHTML('beforeend',renderEch(e,lid)));
+}
+
+function addLitho(){
+  lithoCount++;
+  const prev=lithos.length?lithos[lithos.length-1].profBase:0;
+  lithos.push({id:lithoCount,num:lithos.length+1,litho:'',texture:'',couleur:'',commentaire:'',profBase:+(prev+0.5).toFixed(2),echs:[],echCount:0});
+  renderAllLithos();
+  setTimeout(()=>document.getElementById('lw-'+lithoCount)?.scrollIntoView({behavior:'smooth',block:'nearest'}),100);
+}
+function removeLitho(id){lithos=lithos.filter(l=>l.id!==id);lithos.forEach((l,i)=>l.num=i+1);renderAllLithos();}
+function addEch(lid){
+  const l=lithos.find(x=>x.id===lid);if(!l)return;
+  l.echCount++;
+  l.echs.push({id:l.echCount,num:l.echs.length+1,sup:0,inf:0,cond:'Flacon en verre',organo:'Aucun',mesure:'',unit:'ppm',codebar:''});
+  refreshEchs(lid);
+}
+function removeEch(lid,eid){
+  const l=lithos.find(x=>x.id===lid);if(!l)return;
+  l.echs=l.echs.filter(e=>e.id!==eid);l.echs.forEach((e,i)=>e.num=i+1);
+  refreshEchs(lid);
+}
+function onLithoType(id,v){setLF(id,'litho',v);renderAllLithos();}
+function onCouleur(id,v){setLF(id,'couleur',v);renderAllLithos();}
+
+// ── Sections ──
+function toggleCard(h){
+  const b=h.nextElementSibling;
+  const open=h.classList.contains('open');
+  b.style.display=open?'none':'';
+  h.classList.toggle('open',!open);
+}
+function toggleTag(el){el.classList.toggle('on');}
+
+// ── GPS ──
+function getGPS(){
+  if(!navigator.geolocation){showToast('GPS non disponible');return;}
+  showToast('Localisation...');
+  navigator.geolocation.getCurrentPosition(p=>{
+    document.getElementById('lat').value=p.coords.latitude.toFixed(6);
+    document.getElementById('lon').value=p.coords.longitude.toFixed(6);
+    if(p.coords.altitude!=null)document.getElementById('alt').value=Math.round(p.coords.altitude);
+    showToast('Coordonnées obtenues ✓');
+  },()=>showToast('Position indisponible'));
+}
+
+// ── Collect / Save / Load ──
+function collectData(){
+  return{
+    sondage:document.getElementById('nom').value.trim()||'S?',
+    heure:document.getElementById('heure').value,
+    methode:document.getElementById('methode').value,
+    prof_min:document.getElementById('prof-min').value,
+    prof_max:document.getElementById('prof-max').value,
+    latitude:document.getElementById('lat').value,
+    longitude:document.getElementById('lon').value,
+    altitude:document.getElementById('alt').value,
+    contaminants:[...document.querySelectorAll('.tag.on')].map(t=>t.textContent).join(';'),
+    commentaire:document.getElementById('commentaire').value,
+    lithos:lithos.map(l=>({...l,echs:l.echs.map(e=>({...e}))}))
+  };
+}
+
+function getSondages(){try{return JSON.parse(localStorage.getItem('ssp_sondages')||'{}');}catch{return {};}}
+function saveSondages(obj){localStorage.setItem('ssp_sondages',JSON.stringify(obj));}
+
+function refreshSelector(){
+  const obj=getSondages();
+  const keys=Object.keys(obj);
+  const sel=document.getElementById('sel-sondage');
+  const cur=sel.value;
+  sel.innerHTML=keys.length?keys.map(k=>`<option${k===cur?' selected':''}>${k}</option>`).join(''):'<option>—</option>';
+}
+
+function saveSondage(){
+  const d=collectData();
+  const obj=getSondages();
+  obj[d.sondage]=d;
+  saveSondages(obj);
+  refreshSelector();
+  showToast('Sondage "'+d.sondage+'" enregistré ✓');
+}
+
+function loadSondage(name){
+  const obj=getSondages();
+  const d=obj[name];
+  if(!d){return;}
+  document.getElementById('nom').value=d.sondage||name;
+  document.getElementById('heure').value=d.heure||'';
+  document.getElementById('methode').value=d.methode||'----';
+  document.getElementById('prof-min').value=d.prof_min||0;
+  document.getElementById('prof-min-n').value=d.prof_min||0;
+  document.getElementById('prof-max').value=d.prof_max||6;
+  document.getElementById('prof-max-n').value=d.prof_max||6;
+  document.getElementById('lat').value=d.latitude||'';
+  document.getElementById('lon').value=d.longitude||'';
+  document.getElementById('alt').value=d.altitude||'';
+  document.getElementById('commentaire').value=d.commentaire||'';
+  document.querySelectorAll('.tag').forEach(t=>{
+    t.classList.toggle('on',(d.contaminants||'').split(';').includes(t.textContent));
+  });
+  lithos=d.lithos||[];
+  lithoCount=lithos.length?Math.max(...lithos.map(l=>l.id)):0;
+  renderAllLithos();
+  showToast('"'+name+'" chargé');
+}
+
+function newSondage(){
+  document.getElementById('nom').value='';
+  document.getElementById('heure').value=new Date().toTimeString().slice(0,5);
+  document.getElementById('methode').value='----';
+  document.getElementById('prof-min').value=0; document.getElementById('prof-min-n').value=0;
+  document.getElementById('prof-max').value=6; document.getElementById('prof-max-n').value=6;
+  document.getElementById('lat').value=''; document.getElementById('lon').value=''; document.getElementById('alt').value='';
+  document.getElementById('commentaire').value='';
+  document.querySelectorAll('.tag').forEach(t=>t.classList.remove('on'));
+  lithos=[];lithoCount=0;renderAllLithos();
+  showToast('Nouveau sondage prêt');
+}
+
+// ── Export CSV ──
+function exportCSV(){
+  const d=collectData();
+  const H=['Sondage','Heure','Méthode','Prof_min_m','Prof_max_m','Latitude','Longitude','Altitude_m','Contaminants','Litho_num','Litho_type','Texture','Couleur','Prof_base_m','Commentaire_litho','Ech_num','Ech_sup_m','Ech_inf_m','Conditionnement','Indice_organo','Mesure','Unité','Code_barre'];
+  const rows=[H];
+  const B=[d.sondage,d.heure,d.methode,d.prof_min,d.prof_max,d.latitude,d.longitude,d.altitude,d.contaminants];
+  if(!d.lithos.length){rows.push([...B,...Array(14).fill('')]);}
+  else d.lithos.forEach(l=>{
+    const LB=[l.num,l.litho,l.texture,l.couleur,l.profBase,l.commentaire||''];
+    if(!l.echs.length){rows.push([...B,...LB,...Array(8).fill('')]);}
+    else l.echs.forEach(e=>rows.push([...B,...LB,e.num,e.sup,e.inf,e.cond,e.organo,e.mesure,e.unit,e.codebar]));
+  });
+  const csv=rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  const a=document.createElement('a');
+  const fname=`${d.sondage}_${(d.heure||'export').replace(':','-')}.csv`;
+  a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'}));
+  a.download=fname;a.click();
+  showToast('Export '+fname+' ✓');
+}
+
+// ── Toast ──
+let toastTm;
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTm);toastTm=setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+// ── Offline detection ──
+function updateOnline(){document.getElementById('offline').classList.toggle('show',!navigator.onLine);}
+window.addEventListener('online',updateOnline);
+window.addEventListener('offline',updateOnline);
+
+// ── Init ──
+document.getElementById('heure').value=new Date().toTimeString().slice(0,5);
+refreshSelector();
+const firstKey=Object.keys(getSondages())[0];
+if(firstKey)loadSondage(firstKey);
+else renderAllLithos();
+updateOnline();
+</script>
+
+<!-- Service Worker registration -->
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('sw.js').then(()=>console.log('SW enregistré')).catch(e=>console.warn('SW erreur',e));
+  });
+}
+</script>
+</body>
+</html>
